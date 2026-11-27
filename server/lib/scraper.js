@@ -7,6 +7,8 @@ const models = require("./models");
 
 const osmosis = require("osmosis");
 
+const user_agent = "Needle/2.9.1 (Node.js v24.22.1; linux x64)";
+
 const host = "https://click-tt.ch";
 
 function unique(arr) {
@@ -91,6 +93,7 @@ function assocHistory({ step }) {
   return new Promise((res, rej) => {
     osmosis
       .get(resolve(host, url))
+      .config({ user_agent })
       .find(`table.matrix tr:eq(${step}) td:first-child`)
       .set({
         regular: osmosis.find("a").set("name").set({
@@ -117,6 +120,7 @@ function assoc({ url }) {
   return new Promise((res, rej) => {
     osmosis
       .get(resolve(host, url))
+      .config({ user_agent })
       .find("#content")
       .set({
         title: "#content-col1 h1",
@@ -147,6 +151,7 @@ function league({ url }) {
   return new Promise((res, rej) => {
     osmosis
       .get(resolve(host, url))
+      .config({ user_agent })
       .set({
         breadcrumbs: findBreadcrumbs(osmosis),
       })
@@ -243,6 +248,7 @@ function club(id) {
           `/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/clubInfoDisplay?club=${id}`,
         ),
       )
+      .config({ user_agent })
       .find("#content")
       .set({
         lastMatches: osmosis
@@ -300,6 +306,7 @@ function clubTeams(id) {
           `/cgi-bin/WebObjects/nuLigaTTCH.woa/wa/clubTeams?club=${id}`,
         ),
       )
+      .config({ user_agent })
       .find("#content")
       .set({
         title: "#content-row1 h1",
@@ -335,6 +342,7 @@ function team({ url, format }, expressRes) {
   return new Promise((res, rej) => {
     osmosis
       .get(resolve(host, url))
+      .config({ user_agent })
       .set({
         breadcrumbs: findBreadcrumbs(osmosis),
       })
@@ -452,6 +460,7 @@ function game({ url }) {
   return new Promise((res, rej) => {
     osmosis
       .get(resolve(host, url))
+      .config({ user_agent })
       .set({
         breadcrumbs: findBreadcrumbs(osmosis),
       })
@@ -508,6 +517,7 @@ function player({ url }) {
   return new Promise((res, rej) => {
     osmosis
       .get(resolve(host, url))
+      .config({ user_agent })
       .set({
         breadcrumbs: findBreadcrumbs(osmosis),
       })
@@ -601,6 +611,7 @@ function elo({ url }) {
   return new Promise((res, rej) => {
     osmosis
       .get(resolve(host, url))
+      .config({ user_agent })
       .find("#content")
       .set({
         playerHref: "ul.content-tabs > li:last-child a@href",
@@ -660,6 +671,7 @@ function me({ url }) {
   return new Promise((res, rej) => {
     osmosis
       .get(resolve(host, url))
+      .config({ user_agent })
       .set({
         breadcrumbs: findBreadcrumbs(osmosis),
       })
@@ -718,6 +730,7 @@ function _search(filters) {
         federation: "STT",
         rankingDate: "10.07.2026",
       })
+      .config({ user_agent })
       .set({
         name: osmosis.find("table.result-set > tbody > tr").set({
           name: "td:first-child a",
@@ -727,21 +740,23 @@ function _search(filters) {
         }),
       })
       .error(R.pipe(error("search"), rej))
-      .data((data) => res(arrayify(data.name).filter(Boolean).map(simplifyLinks)));
+      .data((data) =>
+        res(arrayify(data.name).filter(Boolean).map(simplifyLinks)),
+      );
   });
 }
 
 function termToNames(term) {
   if (term.includes(",")) {
-    const parts = term.split(",")
-    return { lastName: parts[0].trim(), firstName: parts[1].trim()}
+    const parts = term.split(",");
+    return { lastName: parts[0].trim(), firstName: parts[1].trim() };
   }
   if (term.includes(" ")) {
-    const [lastName, ...firstNames] = term.split(" ").reverse()
+    const [lastName, ...firstNames] = term.split(" ").reverse();
     return {
       lastName: lastName.trim(),
-      firstName: firstNames.join(" ").trim()
-    }
+      firstName: firstNames.join(" ").trim(),
+    };
   }
   return null;
 }
@@ -752,21 +767,21 @@ async function search(term) {
   if (parts) {
     const results = await _search({
       firstname: parts.firstName,
-      lastname: parts.lastName
+      lastname: parts.lastName,
     });
     if (!results.length) {
       // no results? try the other way around
       return await _search({
         firstname: parts.lastName,
-        lastname: parts.firstName
+        lastname: parts.firstName,
       });
     }
     return results;
   }
 
   const values = await Promise.all([
-    _search({lastname: term}),
-    _search({firstname: term}),
+    _search({ lastname: term }),
+    _search({ firstname: term }),
   ]);
 
   return [...values?.[0], ...values?.[1]];
@@ -791,6 +806,7 @@ function regionSchedule({ championship, date }) {
           filterHomeGuestBackup: false,
         },
       )
+      .config({ user_agent })
       .set({
         games: osmosis.find("table.result-set > tr:not(:first-child)").set({
           date: "td:nth-child(2)",
